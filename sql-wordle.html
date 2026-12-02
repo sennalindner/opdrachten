@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SQL-Wordle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef2f6; --panel:#ffffff; --ink:#18222f; --muted:#5d6b7c; --line:#c9d3de;
+  --key:#d5dde6; --good:#2f9e44; --near:#e0a21b; --miss:#6b7685; --tilefg:#ffffff;
+  --accent:#1d4ed8; --bad:#c92a2a;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#10161e; --panel:#1a232e; --ink:#e8edf3; --muted:#9aa8b8; --line:#2f3c4b;
+    --key:#33414f; --good:#2f9e44; --near:#c28a12; --miss:#4a5666; --accent:#6ea0ff; --bad:#ff8787;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#10161e; --panel:#1a232e; --ink:#e8edf3; --muted:#9aa8b8; --line:#2f3c4b;
+  --key:#33414f; --good:#2f9e44; --near:#c28a12; --miss:#4a5666; --accent:#6ea0ff; --bad:#ff8787;
+  color-scheme: dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Atkinson Hyperlegible",system-ui,sans-serif;line-height:1.45;min-height:100vh}
+.wrap{max-width:560px;margin:0 auto;padding:16px 14px 40px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+h1{font-family:"JetBrains Mono",monospace;font-weight:800;font-size:1.5rem;margin:0;letter-spacing:-.02em}
+h1 span{color:var(--accent)}
+.score{font-size:.9rem;color:var(--muted)}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+select,button{font:inherit;color:var(--ink)}
+select{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;flex:1;min-width:0}
+.ghost{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer}
+.ghost:hover{border-color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.clue{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:8px;padding:12px 14px;margin-bottom:14px}
+.clue small{color:var(--muted);display:block;margin-bottom:2px}
+.clue p{margin:0;font-size:1.05rem}
+.clue pre{margin:8px 0 0;padding:10px 12px;background:var(--bg);border:1px solid var(--line);border-radius:8px;font-family:"JetBrains Mono",monospace;font-size:.85rem;white-space:pre-wrap;overflow-x:auto}
+.clue .extra{margin-top:8px;color:var(--muted);font-size:.95rem}
+.board{display:grid;gap:6px;justify-content:center;margin:0 auto 14px}
+.row{display:grid;gap:6px;grid-template-columns:repeat(var(--n),var(--t))}
+.tile{width:var(--t);height:var(--t);border:2px solid var(--line);background:var(--panel);display:grid;place-items:center;font-family:"JetBrains Mono",monospace;font-weight:800;font-size:calc(var(--t) * .5);text-transform:uppercase;border-radius:6px}
+.tile.filled{border-color:var(--muted)}
+.tile.good,.tile.near,.tile.miss{color:var(--tilefg);border-color:transparent}
+.tile.good{background:var(--good)} .tile.near{background:var(--near)} .tile.miss{background:var(--miss)}
+.tile.flip{animation:flip .45s ease both}
+@keyframes flip{0%{transform:rotateX(0)}50%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@media (prefers-reduced-motion:reduce){.tile.flip,.shake{animation:none}}
+.msg{min-height:1.5em;text-align:center;font-weight:700;margin-bottom:8px}
+.msg.err{color:var(--bad)}
+.kb{display:flex;flex-direction:column;gap:6px;align-items:center}
+.kr{display:flex;gap:5px;justify-content:center;width:100%}
+.k{flex:1;max-width:44px;height:50px;border:0;border-radius:6px;background:var(--key);font-family:"JetBrains Mono",monospace;font-weight:800;cursor:pointer;padding:0}
+.k.wide{max-width:70px;font-size:.75rem}
+.k.good{background:var(--good);color:#fff} .k.near{background:var(--near);color:#fff} .k.miss{background:var(--miss);color:#fff}
+.result{display:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:16px}
+.result.show{display:block}
+.result h2{margin:0 0 6px;font-size:1.15rem}
+.result pre{margin:10px 0;padding:10px 12px;background:var(--bg);border:1px solid var(--line);border-radius:8px;overflow-x:auto;font-family:"JetBrains Mono",monospace;font-size:.85rem;white-space:pre-wrap}
+.primary{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:10px 16px;font-weight:700;cursor:pointer}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .primary{color:#10161e}}
+:root[data-theme="dark"] .primary{color:#10161e}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>SQL<span>dle</span></h1>
+    <div class="score" id="score" aria-live="polite"></div>
+  </header>
+
+  <div class="controls">
+    <label class="sr" for="sec" style="position:absolute;left:-9999px">Kies een sectie</label>
+    <select id="sec"></select>
+    <label class="sr" for="lvl" style="position:absolute;left:-9999px">Kies een niveau</label>
+    <select id="lvl">
+      <option value="hard">Moeilijk</option>
+      <option value="normal">Normaal</option>
+    </select>
+    <button class="ghost" id="skip" type="button">Ander woord</button>
+  </div>
+
+  <div class="clue" id="clue">
+    <small id="clueSec"></small>
+    <p id="clueText"></p>
+    <pre id="puzzle" hidden></pre>
+    <div class="extra" id="clueExtra"></div>
+  </div>
+
+  <div class="msg" id="msg" role="status" aria-live="polite"></div>
+  <div class="board" id="board" aria-label="Speelbord"></div>
+  <div class="kb" id="kb"></div>
+
+  <div class="result" id="result">
+    <h2 id="resTitle"></h2>
+    <div id="resText"></div>
+    <pre id="resCode"></pre>
+    <button class="primary" id="next" type="button">Volgend woord</button>
+  </div>
+</div>
+
+<script>
+const SECTIONS = {
+  1: "Sectie 1 – Select",
+  2: "Sectie 2 – Where",
+  3: "Sectie 3 – Logische operatoren en Order By",
+  4: "Sectie 4 – Functies",
+  5: "Sectie 5 – NULL-functies",
+  6: "Sectie 6 – Joins",
+  7: "Sectie 7 – Subqueries",
+  8: "Sectie 8 – Group by"
+};
+
+/* woord, sectie, hint (zonder het woord te verklappen), uitleg + voorbeeld na afloop */
+const WORDS = [
+  {w:"SELECT", s:1, hint:"Met dit woord kies je welke kolommen je uit een tabel wilt zien.",
+   uitleg:"SELECT bepaalt welke kolommen in je resultaat komen. Met * krijg je alle kolommen. Je kunt ook rekenen met kolommen en rekenkundige operatoren gebruiken (+ - * /); haakjes bepalen de voorrang.",
+   code:"SELECT naam, prijs * 1.21\nFROM product;"},
+  {w:"ALIAS", s:1, hint:"Een kolom of berekening krijgt hiermee een andere, tijdelijke naam (je schrijft er AS voor).",
+   puzzle:"SELECT prijs * 2 AS dubbele_prijs\nFROM product;\n\n-- 'dubbele_prijs' is hier een ______ (met AS gemaakt)",
+   uitleg:"Een alias geef je met AS. Handig om een berekende kolom een leesbare naam te geven.",
+   code:"SELECT prijs * 2 AS dubbele_prijs\nFROM product;"},
+  {w:"LIMIT", s:1, hint:"Hiermee beperk je het aantal rijen in je resultaat.",
+   uitleg:"LIMIT zet een maximum op het aantal rijen dat je terugkrijgt.",
+   code:"SELECT naam\nFROM leerling\nLIMIT 5;"},
+  {w:"OFFSET", s:1, hint:"Hiermee sla je een aantal rijen over voordat je resultaat begint (vaak samen met LIMIT).",
+   uitleg:"OFFSET slaat het opgegeven aantal rijen over. Samen met LIMIT kun je ‘pagina’s’ opvragen.",
+   code:"SELECT naam\nFROM leerling\nLIMIT 5 OFFSET 10;"},
+  {w:"NULL", s:1, hint:"Dit betekent ‘geen waarde / onbekend’. Rekenen met deze waarde geeft altijd dit zelfde resultaat.",
+   uitleg:"NULL is geen 0 en geen lege tekst: het is ‘geen waarde’. Rekenen met NULL geeft NULL. Controleren doe je met IS NULL of IS NOT NULL (niet met =).",
+   code:"SELECT 5 + NULL;   -- geeft NULL\nSELECT naam FROM klant\nWHERE telefoon IS NULL;"},
+
+  {w:"CONCAT", s:2, hint:"Functie waarmee je tekst uit meerdere kolommen of waarden aan elkaar plakt.",
+   uitleg:"CONCAT voegt teksten samen tot één waarde. Let op: als één van de delen NULL is, is het hele resultaat NULL.",
+   code:"SELECT CONCAT(voornaam, ' ', achternaam) AS naam\nFROM leerling;"},
+  {w:"DISTINCT", s:2, hint:"Hiermee zie je elke waarde maar één keer: dubbele rijen verdwijnen uit je resultaat.",
+   uitleg:"DISTINCT haalt dubbele rijen uit het resultaat.",
+   code:"SELECT DISTINCT klas\nFROM leerling;"},
+  {w:"WHERE", s:2, hint:"Hiermee filter je rijen: alleen rijen die aan jouw voorwaarde voldoen blijven over.",
+   uitleg:"WHERE staat na FROM en bevat een voorwaarde. Daarin gebruik je onder andere =, <, >, BETWEEN, IN, LIKE en IS NULL.",
+   code:"SELECT naam\nFROM leerling\nWHERE klas = '4A';"},
+  {w:"BETWEEN", s:2, hint:"Waarde ligt tussen een ondergrens en een bovengrens (de grenzen tellen mee). Je gebruikt er AND bij.",
+   uitleg:"BETWEEN … AND … test of een waarde binnen een bereik valt, inclusief de grenswaarden.",
+   code:"SELECT naam\nFROM product\nWHERE prijs BETWEEN 10 AND 20;"},
+  {w:"LIKE", s:2, hint:"Zoeken op een patroon in tekst, met de jokertekens % en _.",
+   uitleg:"% staat voor nul of meer tekens, _ voor precies één teken.",
+   code:"SELECT naam\nFROM leerling\nWHERE naam LIKE 'J%';"},
+
+  {w:"AND", s:3, hint:"Logische operator: beide voorwaarden moeten waar zijn.",
+   uitleg:"AND combineert voorwaarden: een rij blijft alleen over als alle voorwaarden waar zijn. AND gaat vóór OR; gebruik haakjes om de voorrang te bepalen.",
+   code:"SELECT naam\nFROM leerling\nWHERE klas = '4A' AND cijfer >= 6;"},
+  {w:"NOT", s:3, hint:"Draait een voorwaarde om. Je ziet het ook vaak voor LIKE of IN.",
+   uitleg:"NOT maakt van waar onwaar en andersom.",
+   code:"SELECT naam\nFROM leerling\nWHERE naam NOT LIKE 'J%';"},
+  {w:"ORDER", s:3, hint:"Eerste woord van de opdracht waarmee je je resultaat sorteert (het tweede woord is BY).",
+   uitleg:"ORDER BY sorteert je resultaat, standaard oplopend. Met DESC sorteer je aflopend.",
+   code:"SELECT naam, cijfer\nFROM leerling\nORDER BY cijfer DESC;"},
+  {w:"DESC", s:3, hint:"Sorteer van hoog naar laag (aflopend).",
+   uitleg:"DESC achter ORDER BY draait de sorteervolgorde om. Zonder DESC sorteer je oplopend (ASC).",
+   code:"SELECT naam, cijfer\nFROM leerling\nORDER BY cijfer DESC;"},
+
+  {w:"LOWER", s:4, hint:"Functie die tekst omzet naar kleine letters.",
+   uitleg:"LOWER zet alle letters om naar kleine letters. Handig bij vergelijken van tekst.",
+   code:"SELECT LOWER(naam)\nFROM leerling;"},
+  {w:"UPPER", s:4, hint:"Functie die tekst omzet naar hoofdletters.",
+   uitleg:"UPPER zet alle letters om naar hoofdletters.",
+   code:"SELECT UPPER(naam)\nFROM leerling;"},
+  {w:"ROUND", s:4, hint:"Functie die een getal afrondt op een aantal decimalen.",
+   uitleg:"ROUND(getal, decimalen) rondt af op het opgegeven aantal decimalen.",
+   code:"SELECT ROUND(3.14159, 2);   -- 3.14"},
+  {w:"CEILING", s:4, hint:"Functie die altijd naar boven afrondt op een geheel getal (plafond).",
+   uitleg:"CEILING rondt altijd omhoog af: 4.1 wordt 5.",
+   code:"SELECT CEILING(4.1);   -- 5"},
+  {w:"FLOOR", s:4, hint:"Functie die altijd naar beneden afrondt op een geheel getal (vloer).",
+   uitleg:"FLOOR rondt altijd omlaag af: 4.9 wordt 4.",
+   code:"SELECT FLOOR(4.9);   -- 4"},
+  {w:"MIN", s:4, hint:"Aggregatiefunctie: de kleinste waarde van een kolom.",
+   uitleg:"MIN geeft de laagste waarde in een kolom.",
+   code:"SELECT MIN(prijs)\nFROM product;"},
+  {w:"MAX", s:4, hint:"Aggregatiefunctie: de grootste waarde van een kolom.",
+   uitleg:"MAX geeft de hoogste waarde in een kolom.",
+   code:"SELECT MAX(prijs)\nFROM product;"},
+  {w:"SUM", s:4, hint:"Aggregatiefunctie: het totaal (de som) van alle waarden in een kolom.",
+   uitleg:"SUM telt alle waarden in een kolom bij elkaar op.",
+   code:"SELECT SUM(prijs)\nFROM product;"},
+  {w:"AVG", s:4, hint:"Aggregatiefunctie: het gemiddelde van de waarden in een kolom.",
+   uitleg:"AVG berekent het gemiddelde. Rijen met NULL doen niet mee.",
+   code:"SELECT AVG(cijfer)\nFROM resultaat;"},
+
+  {w:"IFNULL", s:5, hint:"Functie met twee argumenten: staat er geen waarde, dan krijg je een alternatief terug.",
+   uitleg:"IFNULL(kolom, alternatief) geeft het alternatief als de kolom geen waarde heeft.",
+   code:"SELECT IFNULL(telefoon, 'onbekend')\nFROM klant;"},
+  {w:"COALESCE", s:5, hint:"Functie met een lijst waarden: je krijgt de eerste waarde terug die wel bestaat.",
+   uitleg:"COALESCE(a, b, c, …) geeft de eerste waarde die niet NULL is. Kan meer dan twee argumenten hebben.",
+   code:"SELECT COALESCE(mobiel, thuis, 'geen nummer')\nFROM klant;"},
+
+  {w:"JOIN", s:6, hint:"Hiermee koppel je twee tabellen aan elkaar via een gemeenschappelijke kolom. Alleen rijen met een match komen in het resultaat.",
+   uitleg:"JOIN … ON koppelt rijen van twee tabellen waar de ON-voorwaarde waar is (meestal primaire sleutel = foreign key). Rijen zonder match verdwijnen uit het resultaat.",
+   code:"SELECT l.voornaam, k.mentor\nFROM leerling l\nJOIN klas k ON l.klas_id = k.id;"},
+  {w:"LEFT", s:6, hint:"Soort join die alle rijen van de linkertabel behoudt, ook als er rechts geen match is (dan staat daar NULL).",
+   uitleg:"Bij LEFT JOIN blijven alle rijen van de tabel vóór het woord JOIN staan. Is er geen match, dan zijn de kolommen van de rechtertabel NULL. Handig om rijen ZONDER match te vinden (WHERE … IS NULL).",
+   code:"SELECT k.naam, l.voornaam\nFROM klas k\nLEFT JOIN leerling l ON l.klas_id = k.id;"},
+  {w:"RIGHT", s:6, hint:"Soort join die alle rijen van de rechtertabel behoudt, ook als er links geen match is (dan staat daar NULL).",
+   uitleg:"RIGHT JOIN is het spiegelbeeld van LEFT JOIN: alle rijen van de tabel ná het woord JOIN blijven staan.",
+   code:"SELECT l.voornaam, k.naam\nFROM leerling l\nRIGHT JOIN klas k ON l.klas_id = k.id;"},
+
+  {w:"SUBQUERY", s:7, hint:"Een SELECT binnen een andere SELECT, tussen haakjes. De binnenste wordt eerst uitgevoerd.",
+   uitleg:"Een subquery levert een waarde of lijst waarmee de buitenste query verder werkt. Single-row: geeft één waarde (gebruik =, <, >). Multiple-row: geeft meer waarden (gebruik IN, ANY of ALL). Met groepsfuncties (zoals AVG) vergelijk je met een gemiddelde.",
+   puzzle:"SELECT voornaam\nFROM leerling\nWHERE cijfer > (SELECT AVG(cijfer) FROM leerling);\n\n-- Het deel tussen haakjes is een ________",
+   code:"SELECT voornaam\nFROM leerling\nWHERE cijfer > (SELECT AVG(cijfer) FROM leerling);"},
+  {w:"EXISTS", s:7, hint:"Test of een subquery minstens één rij oplevert. Het resultaat is waar of onwaar.",
+   uitleg:"EXISTS is waar zodra de subquery minstens één rij geeft; de waarden zelf doen er niet toe. NOT EXISTS werkt veilig bij NULL, terwijl NOT IN niets teruggeeft als de subquery een NULL bevat.",
+   code:"SELECT k.naam\nFROM klas k\nWHERE EXISTS (SELECT 1 FROM leerling l WHERE l.klas_id = k.id);"},
+  {w:"ANY", s:7, hint:"Na een vergelijkingsoperator met een subquery met meerdere rijen: moet gelden ten opzichte van minstens één waarde.",
+   uitleg:"> ANY (subquery) betekent: groter dan minstens één waarde uit het resultaat, dus groter dan het minimum. = ANY werkt hetzelfde als IN.",
+   code:"SELECT voornaam\nFROM leerling\nWHERE cijfer > ANY (SELECT cijfer FROM leerling WHERE klas = '4B');"},
+  {w:"ALL", s:7, hint:"Na een vergelijkingsoperator met een subquery met meerdere rijen: moet gelden ten opzichte van elke waarde.",
+   uitleg:"> ALL (subquery) betekent: groter dan elke waarde uit het resultaat, dus groter dan het maximum.",
+   code:"SELECT voornaam\nFROM leerling\nWHERE cijfer > ALL (SELECT cijfer FROM leerling WHERE klas = '4B');"},
+
+  {w:"GROUP", s:8, hint:"Verdeelt rijen in groepen, zodat een groepsfunctie per groep uitrekent. Het tweede woord is BY.",
+   uitleg:"GROUP BY maakt van rijen met dezelfde waarde één groep. NULL-waarden vormen samen één groep. Alles in SELECT dat geen groepsfunctie is, moet ook in GROUP BY staan. Volgorde: WHERE → GROUP BY → HAVING → ORDER BY.",
+   code:"SELECT klas, AVG(cijfer)\nFROM leerling\nGROUP BY klas;"},
+  {w:"HAVING", s:8, hint:"Filtert groepen nadat is gegroepeerd. Je gebruikt dit als je op een groepsfunctie wilt filteren.",
+   uitleg:"WHERE filtert rijen vóór het groeperen en kan geen groepsfuncties bevatten. HAVING filtert groepen erna en mag dat wel.",
+   code:"SELECT klas, AVG(cijfer)\nFROM leerling\nGROUP BY klas\nHAVING AVG(cijfer) > 7;"},
+  {w:"COUNT", s:8, hint:"Groepsfunctie die het aantal rijen telt. Bij een kolom als argument tellen NULL-waarden niet mee.",
+   uitleg:"COUNT(*) telt alle rijen, COUNT(kolom) alleen rijen waar die kolom niet NULL is. Vaak gebruikt met GROUP BY.",
+   code:"SELECT klas, COUNT(*)\nFROM leerling\nGROUP BY klas\nORDER BY COUNT(*) DESC;"}
+];
+
+let maxTries = 6, level = "hard", prev = null, revealed = false;
+const $ = id => document.getElementById(id);
+let cur, row, col, grid, over, bag = [], stats = {won:0, played:0};
+const keyState = {};
+
+/* sectie-keuze */
+const sec = $("sec");
+sec.innerHTML = '<option value="0">Alle secties</option>' +
+  Object.entries(SECTIONS).map(([k,v]) => `<option value="${k}">${v}</option>`).join("");
+
+function pool(){
+  const s = +sec.value;
+  return WORDS.filter(x => !s || x.s === s);
+}
+function pick(){
+  if(!bag.length){
+    bag = pool().map(x => x.w).sort(() => Math.random() - .5);
+    if(cur) bag = bag.filter(w => w !== cur.w).concat(bag.length === 1 ? [] : []);
+    if(!bag.length) bag = pool().map(x => x.w);
+  }
+  const w = bag.pop();
+  return WORDS.find(x => x.w === w);
+}
+
+function tileSize(n){
+  const avail = Math.min(window.innerWidth - 28, 532);
+  return Math.max(34, Math.min(62, Math.floor((avail - (n - 1) * 6) / n)));
+}
+
+function newGame(){
+  cur = pick();
+  row = 0; col = 0; over = false;
+  const n = cur.w.length;
+  grid = Array.from({length: maxTries}, () => Array(n).fill(""));
+  for(const k in keyState) delete keyState[k];
+  $("result").classList.remove("show");
+  $("msg").textContent = ""; $("msg").className = "msg";
+  level = $("lvl").value;
+  maxTries = level === "hard" ? 5 : 6;
+  prev = null; revealed = false;
+  grid = Array.from({length: maxTries}, () => Array(n).fill(""));
+  renderClue();
+  buildBoard(); buildKeyboard(); updateScore();
+}
+
+function puzzleOf(x){
+  if(x.puzzle) return x.puzzle;
+  return x.code.replace(new RegExp("\\b" + x.w + "\\b", "gi"), "_".repeat(x.w.length));
+}
+
+function renderClue(){
+  const n = cur.w.length;
+  $("clueSec").textContent = SECTIONS[cur.s];
+  if(level === "hard"){
+    $("puzzle").hidden = false;
+    $("puzzle").textContent = puzzleOf(cur);
+    $("clueText").textContent = revealed ? cur.hint : "Welk SQL-woord ontbreekt hier?";
+    $("clueExtra").textContent = revealed
+      ? "Moeilijk: gevonden letters moet je in je volgende poging gebruiken."
+      : "Een omschrijving verschijnt na 2 foute pogingen. Gevonden letters moet je in je volgende poging gebruiken.";
+  } else {
+    $("puzzle").hidden = true;
+    $("clueText").textContent = cur.hint;
+    $("clueExtra").textContent = `Het woord heeft ${n} letters.`;
+  }
+}
+
+function hardCheck(guess){
+  if(level !== "hard" || !prev) return "";
+  const need = {};
+  for(let i = 0; i < prev.g.length; i++){
+    if(prev.r[i] === "good" && guess[i] !== prev.g[i]) return `Letter ${i + 1} moet een ${prev.g[i]} zijn.`;
+    if(prev.r[i] !== "miss") need[prev.g[i]] = (need[prev.g[i]] || 0) + 1;
+  }
+  for(const L in need){
+    if(guess.split(L).length - 1 < need[L]) return `Gebruik de letter ${L} ook in deze poging.`;
+  }
+  return "";
+}
+
+function buildBoard(){
+  const n = cur.w.length, b = $("board");
+  b.style.setProperty("--n", n);
+  b.style.setProperty("--t", tileSize(n) + "px");
+  b.innerHTML = "";
+  for(let r = 0; r < maxTries; r++){
+    const rowEl = document.createElement("div");
+    rowEl.className = "row"; rowEl.id = "r" + r;
+    for(let c = 0; c < n; c++){
+      const t = document.createElement("div");
+      t.className = "tile"; t.id = `t${r}-${c}`;
+      rowEl.appendChild(t);
+    }
+    b.appendChild(rowEl);
+  }
+}
+
+function buildKeyboard(){
+  const rows = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
+  const kb = $("kb"); kb.innerHTML = "";
+  rows.forEach((r, i) => {
+    const d = document.createElement("div"); d.className = "kr";
+    if(i === 2) d.appendChild(mkKey("Enter", "ENTER", true));
+    [...r].forEach(ch => d.appendChild(mkKey(ch, ch)));
+    if(i === 2) d.appendChild(mkKey("Backspace", "⌫", true));
+    kb.appendChild(d);
+  });
+}
+function mkKey(val, label, wide){
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "k" + (wide ? " wide" : "");
+  b.textContent = label; b.dataset.k = val;
+  if(label === "⌫") b.setAttribute("aria-label", "Wis letter");
+  b.addEventListener("click", () => handle(val));
+  return b;
+}
+
+function setMsg(t, err){
+  const m = $("msg"); m.textContent = t; m.className = "msg" + (err ? " err" : "");
+}
+
+function handle(k){
+  if(over) return;
+  const n = cur.w.length;
+  if(k === "Enter") return submit();
+  if(k === "Backspace"){
+    if(col > 0){ col--; grid[row][col] = ""; paint(row, col); }
+    return;
+  }
+  if(/^[a-zA-Z]$/.test(k) && col < n){
+    grid[row][col] = k.toUpperCase(); paint(row, col); col++;
+  }
+}
+function paint(r, c){
+  const t = $(`t${r}-${c}`);
+  t.textContent = grid[r][c];
+  t.classList.toggle("filled", !!grid[r][c]);
+}
+
+function evaluate(guess, answer){
+  const n = answer.length, res = Array(n).fill("miss"), left = {};
+  for(let i = 0; i < n; i++){
+    if(guess[i] === answer[i]) res[i] = "good";
+    else left[answer[i]] = (left[answer[i]] || 0) + 1;
+  }
+  for(let i = 0; i < n; i++){
+    if(res[i] === "good") continue;
+    if(left[guess[i]] > 0){ res[i] = "near"; left[guess[i]]--; }
+  }
+  return res;
+}
+
+function submit(){
+  const n = cur.w.length;
+  if(col < n){
+    setMsg("Vul eerst alle letters in.", true);
+    const r = $("r" + row); r.classList.remove("shake"); void r.offsetWidth; r.classList.add("shake");
+    return;
+  }
+  const guess = grid[row].join("");
+  const bad = hardCheck(guess);
+  if(bad){
+    setMsg(bad, true);
+    const r = $("r" + row); r.classList.remove("shake"); void r.offsetWidth; r.classList.add("shake");
+    return;
+  }
+  const res = evaluate(guess, cur.w);
+  prev = {g: guess, r: res};
+  setMsg("");
+  res.forEach((s, i) => {
+    const t = $(`t${row}-${i}`);
+    setTimeout(() => { t.classList.add("flip", s); }, i * 180);
+    const rank = {miss:1, near:2, good:3};
+    const L = guess[i];
+    if(!keyState[L] || rank[s] > rank[keyState[L]]) keyState[L] = s;
+  });
+  setTimeout(() => {
+    document.querySelectorAll(".k").forEach(b => {
+      const s = keyState[b.dataset.k];
+      b.classList.remove("good", "near", "miss");
+      if(s) b.classList.add(s);
+    });
+  }, n * 180 + 200);
+
+  const won = guess === cur.w;
+  const used = row + 1;
+  if(won || used === maxTries){
+    over = true;
+    setTimeout(() => finish(won, used), n * 180 + 450);
+    return;
+  }
+  row++; col = 0;
+  if(level === "hard" && row === 2){ revealed = true; renderClue(); }
+  if(level === "normal" && row === 3){
+    $("clueExtra").textContent = `Het woord heeft ${n} letters en begint met ${cur.w[0]}.`;
+  }
+}
+
+function finish(won, used){
+  stats.played++; if(won) stats.won++;
+  updateScore();
+  $("resTitle").textContent = won
+    ? `Goed! ${cur.w} in ${used} ${used === 1 ? "poging" : "pogingen"}.`
+    : `Helaas, het woord was ${cur.w}.`;
+  $("resText").textContent = cur.uitleg;
+  $("resCode").textContent = cur.code;
+  $("result").classList.add("show");
+  $("next").focus();
+  $("result").scrollIntoView({behavior: "smooth", block: "nearest"});
+}
+
+function updateScore(){
+  $("score").textContent = `Goed geraden: ${stats.won} van ${stats.played}`;
+}
+
+document.addEventListener("keydown", e => {
+  if(e.ctrlKey || e.metaKey || e.altKey) return;
+  if(e.target.tagName === "SELECT") return;
+  if(e.key === "Enter" && e.target.tagName === "BUTTON") return;
+  if(e.key === "Enter" || e.key === "Backspace" || /^[a-zA-Z]$/.test(e.key)){
+    handle(e.key);
+  }
+});
+$("lvl").addEventListener("change", () => { stats = {won:0, played:0}; newGame(); $("lvl").blur(); });
+sec.addEventListener("change", () => { bag = []; cur = null; newGame(); sec.blur(); });
+$("skip").addEventListener("click", newGame);
+$("next").addEventListener("click", newGame);
+window.addEventListener("resize", () => {
+  if(!cur) return;
+  $("board").style.setProperty("--t", tileSize(cur.w.length) + "px");
+});
+
+newGame();
+</script>
+</body>
+</html>
