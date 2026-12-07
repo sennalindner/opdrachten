@@ -1,0 +1,410 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Transferopdrachten</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Patrick+Hand&display=swap">
+<style>
+/* Layout: één smalle kolom; handgetekende omlijning zoals op de slides, gele markeerstift voor kernwoorden en voortgang */
+:root {
+  --bg: #ffffff;
+  --ink: #1b1c21;
+  --muted: #575b68;
+  --soft: #f2f3f8;
+  --hl: #f6d86b;
+  --mark: #fbe38a;
+  --ok: #17663f;
+  --ok-bg: #dcf2e5;
+  --bad: #a8231b;
+  --bad-bg: #fbe2df;
+  --focus: #2b56e0;
+  --code-bg: #eceef4;
+  --font-display: "Patrick Hand", "Segoe Print", "Comic Sans MS", cursive;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --wobble: 14px 10px 13px 9px / 10px 13px 9px 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #15171c; --ink: #f0f0ee; --muted: #a6aab6; --soft: #1e2128;
+    --hl: #d9b93f; --mark: #5a4d14;
+    --ok: #7fd9a6; --ok-bg: #173a29; --bad: #ffa097; --bad-bg: #40201d;
+    --focus: #8aa6ff; --code-bg: #272b34;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #15171c; --ink: #f0f0ee; --muted: #a6aab6; --soft: #1e2128;
+  --hl: #d9b93f; --mark: #5a4d14;
+  --ok: #7fd9a6; --ok-bg: #173a29; --bad: #ffa097; --bad-bg: #40201d;
+  --focus: #8aa6ff; --code-bg: #272b34;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 1rem/1.6 var(--font-body);
+  padding-block: 2.5rem 4rem;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+main { max-width: 44rem; margin-inline: auto; display: flex; flex-direction: column; gap: 2.75rem; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 400; line-height: 1.1; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(2.4rem, 8vw, 3.6rem); }
+h2 { font-size: 1.9rem; }
+h3 { font-size: 1.4rem; }
+p { margin: 0; }
+.mark { background: linear-gradient(transparent 52%, var(--mark) 52%); padding-inline: 0.1em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.lead { font-size: 1.0625rem; max-width: 60ch; }
+
+.top { display: flex; flex-direction: column; gap: 1.1rem; }
+.progress { display: flex; flex-direction: column; gap: 0.4rem; }
+.progress p { font-size: 0.9rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bar { height: 0.9rem; border: 2px solid var(--ink); border-radius: var(--wobble); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: var(--hl); transition: width 0.4s ease; }
+
+.cheat-wrap { display: flex; flex-direction: column; gap: 1rem; }
+.cheat { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
+.term { border: 2px solid var(--ink); border-radius: var(--wobble); padding: 1rem 1.1rem; display: flex; flex-direction: column; gap: 0.4rem; min-width: 0; }
+.term p { font-size: 0.95rem; }
+
+.group { display: flex; flex-direction: column; gap: 1.25rem; }
+.group > header { display: flex; flex-direction: column; gap: 0.3rem; }
+.group > header p { color: var(--muted); font-size: 0.95rem; }
+.items { display: flex; flex-direction: column; gap: 1.25rem; }
+
+.item { border: 2px solid var(--ink); border-radius: var(--wobble); padding: 1.25rem; display: flex; flex-direction: column; gap: 1rem; min-width: 0; margin: 0; }
+.num { font: 600 0.75rem/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.scenario { font-size: 1.0625rem; max-width: 62ch; }
+code, kbd { font-family: var(--font-mono); font-size: 0.9em; background: var(--code-bg); padding: 0.1em 0.35em; border-radius: 5px; overflow-wrap: anywhere; }
+kbd { border: 1px solid var(--muted); }
+
+.questions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 0.9rem 1.25rem; }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+legend { padding: 0; font-family: var(--font-display); font-size: 1.2rem; margin-bottom: 0.5rem; }
+.opts { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+.chip { position: relative; display: inline-flex; }
+.chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.chip span { display: inline-block; padding: 0.5rem 1rem; border: 2px solid var(--ink); border-radius: var(--wobble); font-weight: 600; font-size: 0.95rem; background: var(--bg); }
+.chip:hover span { background: var(--soft); }
+.chip:has(input:focus-visible) span { outline: 3px solid var(--focus); outline-offset: 2px; }
+.chip:has(input:disabled) input { cursor: default; }
+.chip:has(input:disabled):hover span { background: var(--bg); }
+fieldset[data-state="ok"] .chip:has(input:checked) span,
+fieldset[data-state="ok"] .chip:has(input:checked):hover span { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); }
+fieldset[data-state="bad"] .chip:has(input:checked) span,
+fieldset[data-state="bad"] .chip:has(input:checked):hover span { background: var(--bad-bg); border-color: var(--bad); color: var(--bad); }
+.chip.right span { border-style: dashed; border-color: var(--ok); color: var(--ok); }
+.status { font-size: 0.875rem; min-height: 1.3em; font-weight: 600; }
+fieldset[data-state="ok"] .status { color: var(--ok); }
+fieldset[data-state="bad"] .status { color: var(--bad); }
+
+.feedback { background: var(--soft); border-radius: var(--wobble); padding: 0.9rem 1rem; font-size: 0.975rem; }
+
+.done { border: 2px solid var(--ink); border-radius: var(--wobble); background: var(--mark); padding: 1.5rem 1.25rem; display: flex; flex-direction: column; gap: 0.75rem; }
+.big { font-family: var(--font-display); font-size: clamp(2.4rem, 9vw, 3.4rem); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.split { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 0.75rem; margin: 0.5rem 0 0; }
+.split div { background: var(--bg); border: 2px solid var(--ink); border-radius: var(--wobble); padding: 0.6rem 0.85rem; min-width: 0; }
+.split dt { font-size: 0.8rem; color: var(--muted); }
+.split dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
+</style>
+
+<main>
+  <header class="top">
+    <h1>Herken de transfer</h1>
+     <div class="progress">
+      <p id="score" aria-live="polite">0 van 15 beantwoord</p>
+      <div class="bar" role="progressbar" aria-label="Voortgang" aria-valuemin="0" aria-valuemax="15" aria-valuenow="0"><i id="fill"></i></div>
+    </div>
+  </header>
+
+  <section class="cheat-wrap" aria-labelledby="cheat-h">
+    <h2 id="cheat-h">Spiekbriefje</h2>
+    <div class="cheat">
+      <div class="term">
+        <h3>Positief of negatief</h3>
+        <p>Kennis die je al had <b>helpt</b> bij het nieuwe (positief) of zit juist <b>in de weg</b> (negatief).</p>
+      </div>
+      <div class="term">
+        <h3>Near of far</h3>
+        <p>De nieuwe situatie <b>lijkt sterk</b> op de oude (near) of is <b>heel anders</b> (far).</p>
+      </div>
+      <div class="term">
+        <h3>High-road of low-road</h3>
+        <p>Je denkt <b>bewust</b> na over welk principe je kunt toepassen (high-road) of het gaat <b>vanzelf</b>, zonder nadenken (low-road).</p>
+      </div>
+      <div class="term">
+        <h3>Hugging of bridging</h3>
+        <p>Dit zijn dingen die een docent doet. <b>Hugging</b>: twee concepten worden dichter bij elkaar gebracht, doordat de oefening zo veel mogelijk lijkt op wat leerlingen al kennen. <b>Bridging</b>: er wordt een verband gelegd tussen twee concepten, doordat leerlingen de overeenkomsten benoemen.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="group" aria-labelledby="g1-h">
+    <header>
+      <h2 id="g1-h">Wat gebeurt er?</h2>
+    </header>
+    <div class="items" id="items-leerling"></div>
+  </section>
+
+  <section class="group" aria-labelledby="g2-h">
+    <header>
+      <h2 id="g2-h">Wat doet de docent?</h2>
+    </header>
+    <div class="items" id="items-docent"></div>
+  </section>
+
+  <section class="done" id="done" hidden aria-live="polite">
+    <h2>Je score</h2>
+    <p class="big"><span id="score-num">0</span> van <span id="score-total">15</span> goed</p>
+    <p id="done-text"></p>
+    <dl class="split" id="split"></dl>
+  </section>
+</main>
+
+<script>
+(function () {
+  var KINDS = {
+    pos:   { label: 'Positief of negatief?',  opts: [['pos', 'Positief'], ['neg', 'Negatief']] },
+    dist:  { label: 'Near of far?',           opts: [['near', 'Near'], ['far', 'Far']] },
+    road:  { label: 'High-road of low-road?', opts: [['high', 'High-road'], ['low', 'Low-road']] },
+    strat: { label: 'Hugging of bridging?',   opts: [['hug', 'Hugging'], ['bridge', 'Bridging']] }
+  };
+
+  var ITEMS = [
+    {
+      who: 'leerling',
+      text: 'Je weet dat je in Word met <kbd>Ctrl</kbd>+<kbd>C</kbd> kopieert. In je Python-editor gebruik je ook <kbd>Ctrl</kbd>+<kbd>C</kbd> voor kopieren zonder erbij na te denken en het werkt meteen.',
+      a: { pos: 'pos', dist: 'far', road: 'low' },
+      why: 'Programeren en word schrijven is iets anders dus <b>far</b>. Het gaat vanzelf, dus <b>low-road</b>. De oude kennis helpt, dus <b>positief</b>.'
+    },
+    {
+      who: 'leerling',
+      text: 'Jesse kent CSS goed, waar je <code>background-color: red;</code> schrijft. In Python typt hij <code>background-color = "red"</code> en krijgt een foutmelding, want Python leest het streepje als min.',
+      a: { pos: 'neg', dist: 'near', road: 'high' },
+      why: 'CSS en Python zien er in dit stukje bijna hetzelfde uit: <b>near</b>. Hij schrijft het bewust het zelfde als in CSS: <b>high-road</b>. Hij heeft er last van: <b>negatief</b>. In Python mag een naam geen streepje hebben, je schrijft <code>background_color</code>.'
+    },
+    {
+      who: 'leerling',
+      text: 'In de wiskundeles leerde Fatima dat <code>x = x + 1</code> nooit kan kloppen. In Python ziet ze precies die regel en denkt ze dat het een fout is.',
+      a: { pos: 'neg', dist: 'far', road: 'high' },
+      why: 'Wiskunde en programmeren zijn heel verschillende situaties: <b>far</b>. In Python betekent <code>=</code> "bewaar de uitkomst in", niet "is gelijk aan". De oude kennis zit in de weg: <b>negatief</b>. Ze legt bewust de connectie met wiskunde: <b>high-road</b>'
+    },
+    {
+      who: 'leerling',
+      text: 'Bij het bouwen van een website leerde Noor een pagina op te delen in blokken: kop, menu en inhoud. Later moet ze een groot Python-programma maken. Ze bedenkt bewust eerst uit welke kleine onderdelen het moet bestaan.',
+      a: { pos: 'pos', dist: 'near', road: 'high' },
+      why: 'Het principe komt ook uit een programeer opdract <b>far</b>. Noor past het bewust toe: <b>high-road</b>. Het helpt haar: <b>positief</b>.'
+    },
+    {
+      who: 'docent',
+      text: 'De eerste Python-opdracht van de les lijkt op iets wat de klas al kan: een tekst in een kleur zetten, zoals in CSS, maar nu met een variabele.',
+      a: { strat: 'hug' },
+      why: '<b>Hugging</b>: de docent brengt de nieuwe opdracht en de voorkennis dichter bij elkaar door ze op elkaar te laten lijken. Zo gebruiken leerlingen hun kennis bijna vanzelf.'
+    },
+    {
+      who: 'docent',
+      text: 'Voor de les over herhalingen laat de docent een stukje HTML zien met drie keer dezelfde <code>&lt;li&gt;</code>, en daarnaast een Python-lus die hetzelfde doet. De klas schrijft op wat hetzelfde is en wat anders.',
+      a: { strat: 'bridge' },
+      why: '<b>Bridging</b>: de docent legt een verband tussen twee concepten, een herhaling in HTML en een Python-lus, en laat leerlingen dat verband zelf benoemen.'
+    },
+    {
+      who: 'docent',
+      text: 'Voordat de klas een <code>for</code>-lus schrijft, vraagt de docent: "Wat is een herhaling en waar zie je die buiten de les?" De leerlingen schrijven het principe in eigen woorden op.',
+      a: { strat: 'bridge' },
+      why: '<b>Bridging</b>: de docent legt een verband tussen herhaling in het dagelijks leven en de <code>for</code>-lus. Dat verband wordt expliciet gemaakt in plaats van dat het vanzelf ontstaat.'
+    },
+    {
+      who: 'docent',
+      text: 'De docent laat leerlingen oefenen met een Python-opdracht die zo veel mogelijk lijkt op de websites die ze al bouwden: dezelfde kleuren, dezelfde namen en dezelfde indeling, alleen de schrijfwijze is anders.',
+      a: { strat: 'hug' },
+      why: '<b>Hugging</b>: de oefening wordt zo veel mogelijk gelijk gemaakt aan wat de leerlingen kennen, zodat de twee concepten dichter bij elkaar komen. Er wordt geen verband benoemd.'
+    }
+  ];
+
+  var total = 0;
+  ITEMS.forEach(function (it) { total += Object.keys(it.a).length; });
+
+  var results = {};
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var scoreEl = document.getElementById('score');
+  var fillEl = document.getElementById('fill');
+  var barEl = document.querySelector('.bar');
+  var doneEl = document.getElementById('done');
+
+  /* Confetti: één canvas over de hele pagina, alleen bij een goed antwoord */
+  var COLORS = ['#f6d86b', '#2b56e0', '#17a05d', '#e5487a', '#f08a24', '#8a5cf5'];
+  var cv = document.createElement('canvas');
+  cv.setAttribute('aria-hidden', 'true');
+  cv.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:50';
+  document.body.appendChild(cv);
+  var ctx = cv.getContext('2d');
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var parts = [];
+  var raf = 0;
+
+  function sizeCanvas() {
+    cv.width = Math.round(window.innerWidth * dpr);
+    cv.height = Math.round(window.innerHeight * dpr);
+  }
+  sizeCanvas();
+  window.addEventListener('resize', sizeCanvas);
+
+  function tick() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    parts = parts.filter(function (p) { return p.life < p.max; });
+    parts.forEach(function (p) {
+      p.vx *= 0.99;
+      p.vy += 0.35;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.vr;
+      p.life++;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, (p.max - p.life) / 20);
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.c;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    });
+    if (parts.length) {
+      raf = requestAnimationFrame(tick);
+    } else {
+      raf = 0;
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    }
+  }
+
+  function burst(x, y, n) {
+    if (reduced) return;
+    for (var i = 0; i < n; i++) {
+      var ang = -Math.PI * (0.05 + Math.random() * 0.9);
+      var sp = 6 + Math.random() * 9;
+      parts.push({
+        x: x, y: y,
+        vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
+        w: 6 + Math.random() * 6, h: 4 + Math.random() * 5,
+        rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4,
+        c: COLORS[Math.floor(Math.random() * COLORS.length)],
+        life: 0, max: 70 + Math.random() * 40
+      });
+    }
+    if (!raf) raf = requestAnimationFrame(tick);
+  }
+
+  function optLabel(kind, val) {
+    var o = KINDS[kind].opts;
+    for (var i = 0; i < o.length; i++) if (o[i][0] === val) return o[i][1];
+    return val;
+  }
+
+  function finish() {
+    var good = 0, per = {};
+    Object.keys(results).forEach(function (key) {
+      var r = results[key];
+      if (!per[r.kind]) per[r.kind] = { ok: 0, n: 0 };
+      per[r.kind].n++;
+      if (r.ok) { good++; per[r.kind].ok++; }
+    });
+    document.getElementById('score-num').textContent = String(good);
+    document.getElementById('score-total').textContent = String(total);
+    var msg;
+    if (good === total) msg = 'Alles goed. Je ziet transfer overal.';
+    else if (good / total >= 2 / 3) msg = 'Goed bezig. Kijk nog even naar de vragen die je fout had.';
+    else msg = 'Nog even oefenen. Lees het spiekbriefje en de uitleg bij de situaties nog eens door.';
+    document.getElementById('done-text').textContent = msg;
+    var split = document.getElementById('split');
+    split.innerHTML = '';
+    Object.keys(KINDS).forEach(function (k) {
+      if (!per[k]) return;
+      var d = document.createElement('div');
+      d.innerHTML = '<dt>' + KINDS[k].label.replace('?', '') + '</dt><dd>' + per[k].ok + ' van ' + per[k].n + '</dd>';
+      split.appendChild(d);
+    });
+    doneEl.hidden = false;
+    if (good === total) {
+      for (var i = 1; i <= 5; i++) {
+        (function (i) {
+          setTimeout(function () { burst(window.innerWidth * i / 6, window.innerHeight * 0.7, 50); }, i * 150);
+        })(i);
+      }
+    }
+    setTimeout(function () {
+      doneEl.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+    }, 1100);
+  }
+
+  function update() {
+    var answered = Object.keys(results).length;
+    scoreEl.textContent = answered + ' van ' + total + ' beantwoord';
+    fillEl.style.width = (answered / total * 100) + '%';
+    barEl.setAttribute('aria-valuenow', String(answered));
+    if (answered === total) finish();
+  }
+
+  function build(it) {
+    var qs = Object.keys(it.a).map(function (k) {
+      var K = KINDS[k];
+      var opts = K.opts.map(function (o) {
+        return '<label class="chip"><input type="radio" name="s' + it.idx + '-' + k + '" value="' + o[0] + '"><span>' + o[1] + '</span></label>';
+      }).join('');
+      return '<fieldset data-kind="' + k + '"><legend>' + K.label + '</legend><div class="opts">' + opts + '</div><p class="status"></p></fieldset>';
+    }).join('');
+
+    var form = document.createElement('form');
+    form.className = 'item';
+    form.addEventListener('submit', function (e) { e.preventDefault(); });
+    form.innerHTML =
+      '<span class="num">Situatie ' + it.idx + '</span>' +
+      '<p class="scenario">' + it.text + '</p>' +
+      '<div class="questions">' + qs + '</div>' +
+      '<div class="feedback" aria-live="polite" hidden></div>';
+
+    var fb = form.querySelector('.feedback');
+
+    form.addEventListener('change', function (e) {
+      var inp = e.target;
+      if (!inp || inp.type !== 'radio') return;
+      var fs = inp.closest('fieldset');
+      if (!fs || fs.dataset.state) return;
+      var k = fs.dataset.kind;
+      var ok = inp.value === it.a[k];
+      var st = fs.querySelector('.status');
+      fs.querySelectorAll('input').forEach(function (x) { x.disabled = true; });
+      results[it.idx + '-' + k] = { kind: k, ok: ok };
+      if (ok) {
+        fs.dataset.state = 'ok';
+        st.textContent = '✓ Goed';
+        var r = inp.closest('.chip').getBoundingClientRect();
+        burst(r.left + r.width / 2, r.top + r.height / 2, 45);
+      } else {
+        fs.dataset.state = 'bad';
+        st.textContent = '✗ Fout. Het juiste antwoord was ' + optLabel(k, it.a[k]) + '.';
+        var right = fs.querySelector('input[value="' + it.a[k] + '"]');
+        if (right) right.closest('.chip').classList.add('right');
+      }
+      var open = form.querySelectorAll('fieldset:not([data-state])').length;
+      if (!open) {
+        fb.hidden = false;
+        fb.innerHTML = '<b>Uitleg.</b> ' + it.why;
+      }
+      update();
+    });
+
+    return form;
+  }
+
+  ITEMS.forEach(function (it, i) {
+    it.idx = i + 1;
+    document.getElementById('items-' + it.who).appendChild(build(it));
+  });
+  document.getElementById('score-total').textContent = String(total);
+  update();
+})();
+</script>
+
+</body></html>
